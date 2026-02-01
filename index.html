@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Glitchy YouTube Search</title>
+  <style>
+    :root {
+      --green: #00ff66;
+      --bg: #000;
+      --panel: #111;
+      --text: #fff;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn {
+      background: var(--green);
+      color: black;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      margin-right: 8px;
+      margin-top: 8px;
+      transition: 0.25s;
+      box-shadow: 0 0 10px rgba(0,255,102,0.4);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 15px rgba(0,255,102,0.7);
+    }
+
+    #home {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      padding-top: 80px;
+      transition: opacity 0.4s ease;
+    }
+
+    h1 {
+      font-size: 48px;
+      margin-bottom: 5px;
+    }
+
+    .glitchy { color: var(--green); }
+    .whiteText { color: var(--text); }
+
+    h2 {
+      font-size: 18px;
+      margin-bottom: 40px;
+      opacity: 0.7;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--panel);
+      border-radius: 40px;
+      width: 500px;
+      max-width: 90vw;
+      padding: 10px 20px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.4);
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 18px;
+    }
+
+    .icon-img {
+      width: 22px;
+      height: 22px;
+      margin-right: 10px;
+      opacity: 0.8;
+    }
+
+    .go-btn {
+      background: var(--green);
+      border: none;
+      color: black;
+      padding: 10px 16px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    #resultsPage {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    #header {
+      padding: 20px;
+      text-align: center;
+    }
+
+    #searchBar {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    #main {
+      flex: 1;
+      display: flex;
+      padding: 20px;
+      gap: 20px;
+      overflow: hidden;
+    }
+
+    #left, #right {
+      background: var(--panel);
+      border-radius: 10px;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      min-width: 0;
+    }
+
+    iframe {
+      width: 100%;
+      height: calc(100% - 60px);
+      border: none;
+      background: #000;
+    }
+
+    .result {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+    }
+
+    .result:hover {
+      background: rgba(255,255,255,0.05);
+    }
+
+    .title {
+      font-size: 16px;
+      color: var(--green);
+      margin-bottom: 4px;
+    }
+
+    .snippet {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+<div id="home">
+  <h1><span class="glitchy">GLITCHY</span> <span class="whiteText">YouTube Search</span></h1>
+  <h2>Powered By YouTube</h2>
+
+  <div class="search-box">
+    <img class="icon-img" src="https://img.icons8.com/ios11/512/FFFFFF/search.png">
+    <input id="homeSearch" type="text" placeholder="Search YouTube">
+    <button class="go-btn" id="homeGo">↑</button>
+  </div>
+</div>
+
+<div id="resultsPage">
+  <button class="btn" id="homeBtn" style="position:absolute; left:20px; top:20px;">← Home</button>
+
+  <div id="header">
+    <h1><span class="glitchy">GLITCHY</span> <span class="whiteText">YouTube Search</span></h1>
+  </div>
+
+  <div id="searchBar">
+    <div class="search-box">
+      <img class="icon-img" src="https://img.icons8.com/ios11/512/FFFFFF/search.png">
+      <input id="searchInput" type="text" placeholder="Search YouTube">
+      <button class="go-btn" id="resultsGo">↑</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="left">
+      <div id="ytResults"></div>
+    </div>
+
+    <div id="right">
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:10px;">
+        <button class="btn" id="closeVideoBtn">Close video</button>
+        <button class="btn" id="fullscreenBtn">Fullscreen</button>
+      </div>
+      <iframe id="viewer"></iframe>
+    </div>
+  </div>
+</div>
+<script>
+let currentVideoUrl = "";
+
+/*************** PAGE SWITCHING ***************/
+function showResultsPage() {
+  home.style.opacity = 0;
+  home.style.pointerEvents = "none";
+  resultsPage.style.opacity = 1;
+  resultsPage.style.pointerEvents = "auto";
+}
+
+function goHome() {
+  resultsPage.style.opacity = 0;
+  resultsPage.style.pointerEvents = "none";
+  home.style.opacity = 1;
+  home.style.pointerEvents = "auto";
+}
+
+/*************** YOUTUBE SCRAPER ***************/
+function searchYouTube(query) {
+  ytResults.innerHTML = "<p>Loading YouTube results...</p>";
+
+  fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(query))
+    .then(res => res.text())
+    .then(html => {
+      const videoIds = [...html.matchAll(/"videoId":"(.*?)"/g)].map(m => m[1]);
+      const titles = [...html.matchAll(/"title":{"runs":
+
+\[{"text":"(.*?)"}/g)].map(m => m[1]);
+      const descriptions = [...html.matchAll(/"descriptionSnippet":{"runs":
+
+\[{"text":"(.*?)"}/g)]
+        .map(m => m[1]);
+
+      const unique = [...new Set(videoIds)].slice(0, 12);
+
+      ytResults.innerHTML = "";
+
+      unique.forEach((id, i) => {
+        const title = titles[i] || "Untitled Video";
+        const desc = descriptions[i] || "No description available.";
+        const thumb = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+
+        const div = document.createElement("div");
+        div.className = "result";
+
+        div.innerHTML = `
+          <img src="${thumb}" style="width:120px; height:90px; border-radius:6px; object-fit:cover;">
+          <div>
+            <div class="title">${title}</div>
+            <div class="snippet">${desc}</div>
+          </div>
+        `;
+
+        div.onclick = () => {
+          currentVideoUrl = "https://www.youtube.com/embed/" + id;
+          viewer.src = currentVideoUrl;
+        };
+
+        ytResults.appendChild(div);
+      });
+    })
+    .catch(() => {
+      ytResults.innerHTML = "<p>Failed to load YouTube results.</p>";
+    });
+}
+
+/*************** VIDEO CONTROLS ***************/
+closeVideoBtn.onclick = () => {
+  currentVideoUrl = "";
+  viewer.src = "";
+};
+
+fullscreenBtn.onclick = () => {
+  if (!currentVideoUrl) return;
+  window.open(currentVideoUrl.replace("/embed/", "/watch?v="));
+};
+
+/*************** MAIN SEARCH ***************/
+function runSearch() {
+  const q = searchInput.value.trim();
+  if (!q) return;
+  searchYouTube(q);
+}
+
+/*************** HOME SEARCH ***************/
+homeGo.onclick = () => {
+  searchInput.value = homeSearch.value;
+  showResultsPage();
+  runSearch();
+};
+
+resultsGo.onclick = runSearch;
+homeBtn.onclick = goHome;
+</script>
+</body>
+</html>
+
+
